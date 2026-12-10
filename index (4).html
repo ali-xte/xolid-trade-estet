@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xolid Trade Estet</title>
+<meta name="claude:search" content="Shaxsiy kabinet: kunlik reja, odatlar va o'qish trekeri. Foydalanuvchi har kuni AI/IT o'rganish, ingliz tili va sportni belgilaydi, telefon vaqtini yozadi, ball va daraja yig'adi, inglizcha so'zlarni kartochkalarda takrorlaydi. Fonda ko'k va qizil chiroqli tungi shahar silueti, to'q ko'k va qizil ranglar, o'yin uslubidagi habit tracker; tugma bilan tungi va quyosh botishi (kunduzgi) rejimiga o'tadi. Ma'lumotlar foydalanuvchi akkauntiga saqlanib, har qanday qurilmada bir xil ko'rinadi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: o'yin ekrani kabi jo'shqin, lekin tartibli; IDEA: o'yindagi "kunlik missiyalar" paneli
+   PICTURE: tepada daraja halqasi va XP chizig'i; COLOUR: tun ko'ki fon, to'q ko'k asosiy, qizil urg'u
+   TYPE: Unbounded sarlavha + Manrope matn; LAYOUT: telefon uchun bitta ustun, kengda ikki ustun */
+:root{color-scheme:dark;--bg:#070b1a;--card:rgba(13,20,48,.68);--line:#1f2b55;--ink:#eef2ff;--mute:#94a3c8;--blue:#2f5bff;--blue2:#1b3fd1;--red:#ff2e4d;--ok:#3ddc97;
+ --sub:#0b1229;--sub2:#18224a;--done:#0e1a46;--open:#1a0f2e;--wbg:#2a0d18;--wbd:#5c1729;--wink:#ffd0d8;--gbg:#0b2a22;--gbd:#17594a;--gink:#c9ffe9;--b1:#0e1638;--b2:#04060f}
+body.day{color-scheme:light;--bg:#ffb27a;--card:rgba(255,246,240,.8);--line:#f1c3b4;--ink:#2a1430;--mute:#7b5868;
+ --sub:#fff8f3;--sub2:#f7dfd5;--done:#e3e9ff;--open:#ffe9ee;--wbg:#ffe3e8;--wbd:#f3a2b3;--wink:#a3122d;--gbg:#dcf6ea;--gbd:#93d9b9;--gink:#11563d;--b1:#5a2a5e;--b2:#2a1236}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);transition:background .4s;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+#city{position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(900px 500px at 75% 0%,#1d2f86 0%,transparent 65%),radial-gradient(700px 400px at 10% 100%,#3a0a1c 0%,transparent 70%),linear-gradient(#060a1c,#0a1030 60%,#120a24)}
+#city svg{position:absolute;left:0;bottom:0;width:100%;height:58vh}
+#city::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .6s;background:radial-gradient(500px 300px at 70% 72%,rgba(255,214,120,.55),transparent 70%),linear-gradient(#3b2a6b 0%,#a8457a 38%,#ff7a4d 66%,#ffc46b 100%)}
+body.day #city::after{opacity:1}
+#city svg{z-index:1}
+.b1{fill:var(--b1)}.b2{fill:var(--b2)}.sun{display:none}
+body.day .sun{display:inline}
+body.day .win{opacity:.22!important}
+.track{stroke:var(--sub2)}
+body.day .top,body.day .top .date,body.day .top .xptext,body.day .ring small{color:#fff6ef;text-shadow:0 1px 8px rgba(60,20,70,.5)}
+body.day .track{stroke:rgba(255,255,255,.3)}
+body.day .xpbar{background:rgba(255,255,255,.3)}
+.lit{animation:blink 4s infinite alternate}
+@keyframes blink{0%,70%{opacity:1}100%{opacity:.25}}
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+h1,h2{font-family:Unbounded,Manrope,sans-serif;margin:0;line-height:1.1}
+h2{font-size:18px;margin-bottom:12px}
+.card{background:var(--card);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+body.locked .wrap,body.boot .wrap{display:none}
+#login{display:none;position:relative;z-index:2;min-height:100vh;place-items:center;padding:24px 16px}
+body.locked #login,body.boot #login{display:grid}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="boot">
+<div id="city" aria-hidden="true"></div>
+<canvas id="snow" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none"></canvas>
+<style>
+.lcard{width:min(400px,100%);background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:22px;padding:26px 22px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.lcard h1{font-size:24px;margin-bottom:4px}
+.lsub{color:var(--mute);font-size:14px;margin:0 0 18px}
+.lcard label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+.lcard input{width:100%;padding:12px 14px;font-size:16px;border-radius:12px;border:1px solid var(--line);background:var(--sub);color:var(--ink)}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.lbtn{width:100%;margin-top:18px;background:linear-gradient(90deg,var(--blue),var(--red));border:0;border-radius:12px;padding:14px;font-weight:700;font-size:16px;color:#fff;min-height:48px}
+.lbtn:disabled{opacity:.6}
+.llink{background:none;border:0;color:var(--mute);font-size:14px;text-decoration:underline;padding:10px 0;min-height:44px}
+.lmsg{min-height:20px;margin-top:12px;font-size:14px;font-weight:600;color:var(--wink)}
+.lmsg.ok{color:var(--gink)}
+.ltop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.boot .lcard form{opacity:.4;pointer-events:none}
+</style>
+<main id="login">
+  <div class="lcard">
+    <div class="ltop"><div><h1>Xolid Trade Estet</h1><p class="lsub" id="lTitle">Kabinetga kirish</p></div><button class="mode" id="mode2" type="button" aria-label="Rejimni almashtirish">🌓</button></div>
+    <form id="lForm" novalidate>
+      <label for="lEmail">Email</label>
+      <input id="lEmail" type="email" autocomplete="email" inputmode="email" placeholder="email@gmail.com">
+      <div class="lrow"><label for="lPass">Parol</label><button type="button" class="llink" id="lShow" style="padding:0;min-height:0;font-size:13px">Ko'rsatish</button></div>
+      <input id="lPass" type="password" autocomplete="current-password" placeholder="kamida 6 ta belgi">
+      <div id="lPass2w" hidden><label for="lPass2">Parolni takrorlang</label><input id="lPass2" type="password" autocomplete="new-password"></div>
+      <button class="lbtn" id="lBtn" type="submit">Kirish</button>
+      <div class="lmsg" id="lMsg" role="status"></div>
+      <div class="lrow"><button type="button" class="llink" id="lSwitch"></button><button type="button" class="llink" id="lForgot">Parolni unutdim</button></div>
+    </form>
+  </div>
+</main>
+<div class="wrap">
+
+<style>
+.top{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:start;margin-bottom:16px}
+.mode{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;display:grid;place-items:center;transition:transform .3s}
+.mode:active{transform:rotate(40deg)}
+.hbtns{display:flex;flex-direction:column;gap:8px}
+#snowBtn[aria-pressed=false]{opacity:.45}
+@media(max-width:420px){.top{grid-template-columns:auto minmax(0,1fr);padding-right:52px}.top .hbtns{position:absolute;top:0;right:0}}
+.ring{width:96px;height:96px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:700 26px/1 Unbounded,sans-serif}
+.ring small{display:block;font:600 11px Manrope,sans-serif;color:var(--mute);margin-top:4px}
+.top h1{font-size:clamp(22px,5vw,34px)}
+.date{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.xpbar{height:10px;background:var(--sub2);border-radius:99px;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--blue),var(--red));transition:width .6s}
+.xptext{font-size:13px;color:var(--mute);margin-top:6px}
+.sync{font-size:12px;color:var(--mute);margin-top:4px}
+.alert{border-radius:14px;padding:12px 14px;margin-bottom:16px;font-weight:600;border:1px solid}
+.alert.warn{background:var(--wbg);border-color:var(--wbd);color:var(--wink)}
+.alert.good{background:var(--gbg);border-color:var(--gbd);color:var(--gink)}
+</style>
+<header class="top">
+  <div class="ring" aria-label="Daraja">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke-width="9" class="track"/><circle id="ringArc" cx="50" cy="50" r="44" fill="none" stroke="url(#g)" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/><defs><linearGradient id="g"><stop offset="0" stop-color="#2f5bff"/><stop offset="1" stop-color="#ff2e4d"/></linearGradient></defs></svg>
+    <b><span><span id="lvl">1</span><small>daraja</small></span></b>
+  </div>
+  <div>
+    <h1>Xolid Trade Estet</h1>
+    <div class="date" id="today"></div>
+    <div class="xpbar"><i id="xpFill"></i></div>
+    <div class="xptext" id="xpText"></div>
+    <div class="sync" id="sync"></div>
+  </div>
+  <div class="hbtns"><button class="mode" id="mode" aria-label="Kunduzgi va tungi rejim"></button><button class="mode" id="snowBtn" aria-label="Qorni yoqish yoki o'chirish">❄️</button></div>
+</header>
+<div id="alert" class="alert warn" role="status"></div>
+<div id="toast" role="status"></div>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.col{display:grid;gap:16px;align-content:start}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border-radius:14px;background:var(--sub);border:1px solid var(--line);margin-bottom:10px;transition:border-color .2s,background .2s}
+.task.done{border-color:var(--blue);background:var(--done)}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--sub2)}
+.ico svg{width:24px;height:24px}
+.task h3{margin:0;font-size:16px}
+.task p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.task select{background:var(--sub2);color:var(--ink);border:1px solid var(--line);border-radius:8px;font:inherit;font-size:13px;padding:2px 4px}
+.chk{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:transparent;display:grid;place-items:center;font-size:22px;font-weight:700}
+.task.done .chk{background:var(--blue);border-color:var(--blue)}
+.fire{color:#ff8a3d;font-weight:700}
+.wk{font-size:12px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:5;background:var(--gbg);color:var(--gink);border:1px solid var(--gbd);padding:12px 18px;border-radius:14px;font-weight:700;transition:.3s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.bonus{font-size:13px;color:var(--mute)}
+</style>
+<div class="grid">
+<div class="col">
+  <section class="card">
+    <h2>Bugungi missiyalar</h2>
+    <div id="tasks"></div>
+    <div class="bonus" id="bonusLine"></div>
+  </section>
+
+<style>
+.phone .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.phone input{width:110px;padding:10px 12px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--sub);color:var(--ink)}
+.phone label{font-size:14px;color:var(--mute)}
+.meter{height:14px;border-radius:99px;background:var(--sub2);overflow:hidden;position:relative}
+.meter i{display:block;height:100%;width:0;border-radius:99px;transition:width .5s,background .3s}
+.pmsg{margin-top:8px;font-size:14px;font-weight:600}
+.btn{background:var(--blue);border:0;border-radius:10px;padding:10px 16px;font-weight:700;min-height:44px}
+</style>
+  <section class="card phone">
+    <h2>📵 Telefon vaqti</h2>
+    <div class="row">
+      <label for="phoneIn">Bugun o'ynadim:</label>
+      <input id="phoneIn" type="number" min="0" max="1440" inputmode="numeric" placeholder="daqiqa">
+      <button class="btn" id="phoneSave">Saqlash</button>
+    </div>
+    <div class="row">
+      <label for="limitIn">Kunlik chegara:</label>
+      <select id="limitIn" class="btn" style="background:var(--sub2)"></select>
+    </div>
+    <div class="meter"><i id="phoneFill"></i></div>
+    <div class="pmsg" id="phoneMsg"></div>
+  </section>
+</div>
+
+<div class="col">
+<style>
+.week{display:grid;grid-template-columns:70px repeat(7,minmax(0,1fr));gap:6px;align-items:center;font-size:12px}
+.week .h{color:var(--mute);text-align:center}
+.week .lab{color:var(--mute);font-size:13px}
+.dot{aspect-ratio:1;border-radius:8px;background:var(--sub2);max-width:34px;justify-self:center;width:100%}
+.dot.on{background:var(--blue)}
+.dot.ph.on{background:var(--ok)}
+.dot.ph.over{background:var(--red)}
+.legend{font-size:12px;color:var(--mute);margin-top:10px}
+</style>
+  <section class="card">
+    <h2>So'nggi 7 kun</h2>
+    <div class="week" id="week"></div>
+    <div class="legend">Ko'k — bajarildi. Telefon: yashil — chegaradan kam, qizil — oshib ketdi.</div>
+  </section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fc{min-height:92px;border-radius:14px;border:1px solid var(--line);background:var(--sub);padding:12px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.fc .w{font:700 15px Unbounded,sans-serif}
+.fc .p{font-size:12px;color:var(--mute)}
+.fc .m{font-size:14px;color:var(--wink);font-weight:600}
+.fc.open{border-color:var(--red);background:var(--open)}
+.fc{position:relative}
+.fc .flip{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;min-height:44px}
+.fc .flip:focus-visible{outline:3px solid var(--red);outline-offset:2px;border-radius:8px}
+.fc.known{border-color:var(--ok)}
+.fc.rep{border-color:#ff8a3d}
+.fc .st{position:absolute;top:8px;right:10px;font-size:14px}
+.fc .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.fc .acts button{flex:1;min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--sub2);font-size:12px;font-weight:700;padding:4px 6px}
+.wlvl{font-size:13px;color:var(--mute);margin:-4px 0 8px}
+.wbar{height:8px;border-radius:99px;background:var(--sub2);overflow:hidden;margin-bottom:12px}
+.wbar i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--ok));transition:width .4s}
+.wdone{border-radius:12px;padding:12px;margin-bottom:12px;background:var(--gbg);border:1px solid var(--gbd);color:var(--gink);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.wdone button{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;min-height:44px}
+.fcbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--mute)}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;font-size:13px}
+</style>
+  <section class="card">
+    <h2>🇬🇧 Inglizcha so'zlar</h2>
+    <div class="wlvl" id="wLvl"></div>
+    <div class="wbar"><i id="wBar"></i></div>
+    <div id="wDone"></div>
+    <div class="fcbar"><span id="fcCount"></span><button class="ghost" id="fcReset">Hammasini yopish</button></div>
+    <div class="cards" id="cards"></div>
+  </section>
+</div>
+</div>
+
+<style>
+footer{margin-top:22px;font-size:12px;color:var(--mute);text-align:center}
+</style>
+<footer><span id="who"></span> · <button class="llink" id="logout" type="button" style="font-size:12px;padding:0 4px;min-height:32px">Chiqish</button><br>Versiya 6.1 · GitHub + Firebase</footer>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyD7zVQCx-FK8vKcfzNOvdFA-FXgPUiPdcU",
+  authDomain: "xolid-trade-estet.firebaseapp.com",
+  projectId: "xolid-trade-estet",
+  storageBucket: "xolid-trade-estet.firebasestorage.app",
+  messagingSenderId: "908502497262",
+  appId: "1:908502497262:web:bc647cce7f8927b78ec0ff"
+};
+const fbApp = initializeApp(firebaseConfig);
+const auth = getAuth(fbApp);
+const fdb = getFirestore(fbApp);
+{
+const TASKS=[
+ {id:'ai',name:'AI va IT o\'rganish',goals:[15,30,45,60],def:30,svg:'<svg viewBox="0 0 24 24" fill="none" stroke="#7aa2ff" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 1v4M15 1v4M9 19v4M15 19v4M1 9h4M1 15h4M19 9h4M19 15h4"/><circle cx="12" cy="12" r="2.5"/></svg>'},
+ {id:'en',name:'Ingliz tili',goals:[10,20,30,45],def:20,svg:'<svg viewBox="0 0 24 24" fill="none" stroke="#ff7a8f" stroke-width="2"><path d="M4 5h11v9H8l-4 4z"/><path d="M15 9h5v9l-3-3h-6v-1"/></svg>'},
+ {id:'sp',name:'Sport',goals:[15,20,30,60],def:20,svg:'<svg viewBox="0 0 24 24" fill="none" stroke="#7aa2ff" stroke-width="2"><path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/></svg>'}
+];
+const WORD_GOAL=5;
+const LEVELS=[
+ {n:'Darsdagi so\'zlar',w:[['lighting','layting','yorug\'lik'],['close-up','klouz-ap','yaqindan kadr'],['minimal','minimal','oddiy, ortiqchasiz'],['background','bekgraund','fon, orqa tomon'],['aspect ratio','espekt reyshio','rasm o\'lchami (9:16)'],['script','skript','ssenariy'],['scene','sin','sahna, kadr'],['hook','huk','boshidagi "ilmoq"'],['call to action','kol tu ekshn','harakatga chaqiriq'],['calm music','kam myuzik','sokin musiqa']]},
+ {n:'Kompyuter va internet',w:[['file','fayl','fayl'],['folder','folder','papka'],['save','seyv','saqlash'],['delete','dilit','o\'chirish'],['upload','aploud','internetga yuklash'],['download','daunloud','yuklab olish'],['password','pasvord','parol'],['settings','setings','sozlamalar'],['search','syorch','qidirish'],['share','sher','ulashish']]},
+ {n:'Rasm va dizayn',w:[['style','stayl','uslub'],['color palette','kalar palet','ranglar to\'plami'],['realistic','rialistik','haqiqiyga o\'xshash'],['portrait','portreyt','portret, tik rasm'],['landscape','lendskeyp','manzara, yotiq rasm'],['blurred','blyord','xira'],['bright','brayt','yorqin'],['shadow','shedou','soya'],['texture','tekschur','sirt ko\'rinishi'],['resolution','rezolyushn','aniqlik (piksel)']]},
+ {n:'Video va SMM',w:[['caption','kepshn','post matni, subtitr'],['engagement','ingeyjment','faollik (layk, izoh)'],['audience','odiens','auditoriya'],['transition','tranzishn','o\'tish effekti'],['timeline','taymlayn','montaj chizig\'i'],['frame rate','freym reyt','kadr tezligi'],['voiceover','voys-ouver','ovoz yozuvi'],['thumbnail','tambneyl','video muqovasi'],['trending','trending','ommabop'],['storytelling','storiteling','hikoya qilib berish']]},
+ {n:'AI va biznes (qiyin)',w:[['iteration','itereyshn','bosqichma-bosqich yaxshilash'],['hallucination','halyusineyshn','AI\'ning to\'qib chiqarishi'],['consistent','konsistent','izchil, bir xil'],['accurate','ekyurit','aniq, to\'g\'ri'],['constraint','konstreynt','cheklov'],['specific','spesifik','aniq, muayyan'],['target market','target market','maqsadli bozor'],['revenue','revenyu','daromad'],['scalable','skeylabl','kengaytirsa bo\'ladigan'],['deadline','dedlayn','oxirgi muddat']]}
+];
+const KEY='xte-v1';
+let themePref='night';try{themePref=localStorage.getItem('xte-theme')||'night'}catch(e){}
+const base=()=>({days:{},goals:{},limit:120,known:[],theme:themePref,_at:0,wl:0,ws:{},snow:true});
+let S=base();
+let uid=null,ref=null,ready=false,writing=false,pending=false;
+const cacheKey=()=>KEY+'-'+uid;
+const pushCloud=()=>{if(!ref||!ready)return;if(writing){pending=true;return}writing=true;setSync('saving');
+  setDoc(ref,{json:JSON.stringify(S),at:S._at}).then(()=>setSync('cloud')).catch(()=>setSync('err')).finally(()=>{writing=false;if(pending){pending=false;pushCloud()}})};
+const save=()=>{S._at=Date.now();try{localStorage.setItem(cacheKey(),JSON.stringify(S));localStorage.setItem('xte-theme',S.theme||'night')}catch(e){}pushCloud()};
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const keyOf=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+let now=new Date();let TODAY=keyOf(now);
+const dayAgo=n=>{const d=new Date(now);d.setDate(d.getDate()-n);return d};
+const day=k=>S.days[k]||(S.days[k]={});
+const MONTHS=['yanvar','fevral','mart','aprel','may','iyun','iyul','avgust','sentabr','oktabr','noyabr','dekabr'];
+const WD=['Yakshanba','Dushanba','Seshanba','Chorshanba','Payshanba','Juma','Shanba'];
+const WDs=['Ya','Du','Se','Ch','Pa','Ju','Sh'];
+const setDateLabel=()=>{$('today').textContent=WD[now.getDay()]+', '+now.getDate()+'-'+MONTHS[now.getMonth()]};
+setDateLabel();
+// Yarim tundan keyin sanani yangilash
+function refreshDate(){const n=new Date(),k=keyOf(n);now=n;if(k!==TODAY){TODAY=k;setDateLabel();renderAll()}}
+setInterval(refreshDate,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDate()});
+
+function streak(id){
+  let n=0,i=S.days[TODAY]&&S.days[TODAY][id]?0:1;
+  while(true){const d=S.days[keyOf(dayAgo(i))];if(d&&d[id]){n++;i++}else break}
+  return n;
+}
+function xpOf(d){
+  let x=0;TASKS.forEach(t=>{if(d[t.id])x+=10});
+  if(TASKS.every(t=>d[t.id]))x+=20;
+  if(typeof d.phone==='number'&&d.phone<=(d.limit||S.limit))x+=10;
+  return x;
+}
+function totalXP(){const wk=Object.values(S.ws||{}).filter(v=>v==='k').length;return Object.values(S.days).reduce((a,d)=>a+xpOf(d),0)+wk*2+(S.wl||0)*20}
+
+function renderTasks(){
+  const d=day(TODAY);
+  $('tasks').innerHTML=TASKS.map(t=>{
+    const g=S.goals[t.id]||t.def,st=streak(t.id),done=!!d[t.id];
+    return `<div class="task ${done?'done':''}">
+      <div class="ico">${t.svg}</div>
+      <div><h3>${t.name}</h3>
+        <p>Maqsad: <select data-goal="${t.id}" aria-label="${t.name} maqsadi">${t.goals.map(v=>`<option value="${v}" ${v==g?'selected':''}>${v} daq</option>`).join('')}</select>
+        ${st?` · <span class="fire">🔥 ${st} kun</span>`:''}${t.id==='en'?`<br><span class="wk">📖 Bugun bilgan so'zlar: ${Math.min(d.wk||0,WORD_GOAL)}/${WORD_GOAL}${(d.wk||0)>=WORD_GOAL||d.enAuto?' ✓':''}</span>`:''}</p></div>
+      <button class="chk" data-t="${t.id}" aria-pressed="${done}" aria-label="${t.name} bajarildi">${done?'✓':''}</button>
+    </div>`}).join('');
+  const all=TASKS.every(t=>d[t.id]);
+  $('bonusLine').textContent=all?'🏆 Uchala missiya bajarildi: +20 bonus ball!':'Har missiya +10 ball. Uchalasini bajarsangiz yana +20 bonus.';
+}
+function renderAlert(){
+  const d=day(TODAY),left=TASKS.filter(t=>!d[t.id]).map(t=>t.name);
+  const a=$('alert');
+  if(!left.length){a.className='alert good';a.textContent='Zo\'r! Bugungi hamma missiya bajarildi. Ertaga ham shu ritmda! 💪'}
+  else{a.className='alert warn';a.textContent='Bugun hali qilinmadi: '+left.join(', ')+'.'}
+}
+function renderXP(){
+  const xp=totalXP(),lvl=Math.floor(xp/100)+1,inLvl=xp%100;
+  $('lvl').textContent=lvl;
+  $('xpFill').style.width=inLvl+'%';
+  $('ringArc').style.strokeDashoffset=276.5*(1-inLvl/100);
+  $('xpText').textContent=`Jami ${xp} ball · keyingi darajagacha ${100-inLvl} ball`;
+}
+function renderPhone(){
+  const d=day(TODAY),lim=S.limit;
+  $('limitIn').innerHTML=[30,60,90,120,180].map(v=>`<option value="${v}" ${v==lim?'selected':''}>${v} daqiqa</option>`).join('');
+  if(typeof d.phone==='number')$('phoneIn').value=d.phone;
+  const f=$('phoneFill'),m=$('phoneMsg');
+  if(typeof d.phone!=='number'){f.style.width='0';m.textContent='Kechqurun bugun telefonda qancha o\'ynaganingizni yozing.';m.style.color='var(--mute)';return}
+  const pct=Math.min(100,d.phone/lim*100);f.style.width=pct+'%';
+  const over=d.phone>lim;f.style.background=over?'var(--red)':'var(--ok)';
+  m.style.color=over?'var(--wink)':'var(--gink)';
+  m.textContent=over?`Chegaradan ${d.phone-lim} daqiqa oshdi. Ertaga kamroq qilib ko'ring!`:`Chegarada qoldingiz (${lim-d.phone} daqiqa zaxira): +10 ball 👍`;
+}
+function renderWeek(){
+  let h='<span></span>';
+  for(let i=6;i>=0;i--){const d=dayAgo(i);h+=`<span class="h">${i?WDs[d.getDay()]:'Bugun'}</span>`}
+  TASKS.concat([{id:'phone',name:'Telefon'}]).forEach(t=>{
+    h+=`<span class="lab">${t.id==='ai'?'AI/IT':t.id==='en'?'Ingliz':t.name}</span>`;
+    for(let i=6;i>=0;i--){const d=S.days[keyOf(dayAgo(i))]||{};
+      if(t.id==='phone'){const has=typeof d.phone==='number';h+=`<span class="dot ph ${has?(d.phone<=(d.limit||S.limit)?'on':'over'):''}"></span>`}
+      else h+=`<span class="dot ${d[t.id]?'on':''}"></span>`}
+  });
+  $('week').innerHTML=h;
+}
+const open=new Set();
+function renderCards(){
+  S.ws=S.ws||{};const L=Math.min(S.wl||0,LEVELS.length-1),lv=LEVELS[L];
+  const items=lv.w.map((w,i)=>({w,i,st:S.ws[w[0]]||''}));
+  const known=items.filter(x=>x.st==='k').length;
+  const ord={r:0,'':1,k:2};items.sort((a,b)=>ord[a.st]-ord[b.st]||a.i-b.i);
+  $('wLvl').textContent=`${L+1}-daraja / ${LEVELS.length}: ${lv.n} · Bildim: ${known} / ${lv.w.length}`;
+  $('wBar').style.width=(known/lv.w.length*100)+'%';
+  const all=known===lv.w.length;
+  $('wLvl').textContent+=` · Bugun: ${Math.min(day(TODAY).wk||0,WORD_GOAL)}/${WORD_GOAL}`;
+  $('wDone').innerHTML=!all?'':(L<LEVELS.length-1?`<div class="wdone"><span>🎉 ${L+1}-daraja tugadi! +20 ball</span><button id="wNext">Keyingi daraja →</button></div>`:`<div class="wdone"><span>🏆 Hamma darajalar tugadi! Yangi so'zlar tez orada qo'shiladi.</span></div>`);
+  $('cards').innerHTML=items.map(({w,i,st})=>{const o=open.has(i);
+    return `<div class="fc ${o?'open':''} ${st==='k'?'known':st==='r'?'rep':''}">
+      <span class="st">${st==='k'?'✅':st==='r'?'🔁':''}</span>
+      <button class="flip" data-c="${i}" aria-expanded="${o}"><span class="w">${w[0]}</span>${o?`<span class="p">[${w[1]}]</span><span class="m">${w[2]}</span>`:'<span class="p">bosing — ma\'nosi</span>'}</button>
+      ${o?`<div class="acts"><button data-k="${i}">✅ Bildim</button><button data-r="${i}">🔁 Bilmadim</button></div>`:''}
+    </div>`}).join('');
+  $('fcCount').textContent=st2txt(items);
+}
+function st2txt(items){const r=items.filter(x=>x.st==='r').length;return r?`🔁 Takrorlash kerak: ${r} ta`:'So\'zni bosing, keyin "Bildim" yoki "Bilmadim"ni tanlang'}
+
+function drawCity(){
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const W=1200,H=420,cols=['#3d6bff','#ff2e4d','#9fb6ff','#ffb4c0'];
+  let out='<circle class="sun" cx="840" cy="300" r="140" fill="#ffb35c" opacity=".25"/><circle class="sun" cx="840" cy="300" r="95" fill="#ffd27a" opacity=".95"/>';
+  [{c:'b1',minH:120,maxH:300,minW:40,maxW:90,win:.18},{c:'b2',minH:60,maxH:240,minW:50,maxW:120,win:.28}].forEach((L,li)=>{
+    let x=-10;
+    while(x<W){const w=L.minW+rnd()*(L.maxW-L.minW),h=L.minH+rnd()*(L.maxH-L.minH)+(li?0:60),y=H-h;
+      out+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" class="${L.c}"/>`;
+      if(rnd()>.6)out+=`<rect x="${(x+w/2-1).toFixed(1)}" y="${(y-24).toFixed(1)}" width="2" height="24" class="${L.c}"/><circle cx="${(x+w/2).toFixed(1)}" cy="${(y-26).toFixed(1)}" r="2.2" fill="#ff2e4d" class="lit"/>`;
+      for(let wy=y+12;wy<H-10;wy+=16)for(let wx=x+8;wx<x+w-10;wx+=12)
+        if(rnd()<L.win){const col=cols[Math.floor(rnd()*cols.length)];out+=`<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="6" height="8" fill="${col}" opacity="${(.45+rnd()*.5).toFixed(2)}" class="win${rnd()<.08?' lit':''}"/>`}
+      x+=w+2+rnd()*6}
+  });
+  $('city').innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMax slice">${out}</svg>`;
+}
+drawCity();
+// ❄️ Qor
+const cv=$('snow'),cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let flakes=[],raf=0,W2=0,H2=0;
+function sizeSnow(){const d=Math.min(devicePixelRatio||1,2);W2=innerWidth;H2=innerHeight;cv.width=W2*d;cv.height=H2*d;cx.setTransform(d,0,0,d,0,0);
+  const n=Math.round(Math.min(120,W2*H2/9000));flakes=Array.from({length:n},()=>({x:Math.random()*W2,y:Math.random()*H2,r:.8+Math.random()*2.4,s:.3+Math.random()*1.1,p:Math.random()*6.28}))}
+function drawSnow(move){cx.clearRect(0,0,W2,H2);cx.fillStyle='#fff';
+  for(const f of flakes){if(move){f.y+=f.s;f.x+=Math.sin(f.y*.012+f.p)*.5;if(f.y>H2+4){f.y=-4;f.x=Math.random()*W2}}
+    cx.globalAlpha=.35+f.r/4.5;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}cx.globalAlpha=1}
+function loopSnow(){drawSnow(true);raf=requestAnimationFrame(loopSnow)}
+function applySnow(){const on=S.snow!==false;cancelAnimationFrame(raf);$('snowBtn').setAttribute('aria-pressed',on);
+  if(!on){cx.clearRect(0,0,W2,H2);return}if(RM||document.hidden)drawSnow(false);else loopSnow()}
+sizeSnow();addEventListener('resize',()=>{sizeSnow();applySnow()});
+document.addEventListener('visibilitychange',applySnow);
+$('snowBtn').addEventListener('click',()=>{S.snow=S.snow===false;if(uid)save();applySnow()});
+applySnow();
+function applyModeAll(){applyMode();applySnow()}
+function applyMode(){const day=(S.theme||themePref)==='day';document.body.classList.toggle('day',day);$('mode').textContent=day?'🌙':'☀️';$('mode').setAttribute('aria-pressed',day)}
+$('mode').addEventListener('click',()=>{S.theme=(S.theme||themePref)==='day'?'night':'day';themePref=S.theme;if(uid)save();else{try{localStorage.setItem('xte-theme',S.theme)}catch(e){}}applyMode()});
+$('mode2').addEventListener('click',()=>$('mode').click());
+applyMode();
+let tt=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2800)}
+function renderAll(){renderTasks();renderAlert();renderXP();renderPhone();renderWeek();renderCards()}
+
+$('tasks').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;refreshDate();const d=day(TODAY);d[b.dataset.t]=!d[b.dataset.t];save();renderAll()});
+$('tasks').addEventListener('change',e=>{const s=e.target.closest('[data-goal]');if(!s)return;S.goals[s.dataset.goal]=+s.value;save()});
+$('phoneSave').addEventListener('click',()=>{refreshDate();const v=parseInt($('phoneIn').value,10);if(isNaN(v)||v<0)return;const d=day(TODAY);d.phone=v;d.limit=S.limit;save();renderAll()});
+$('phoneIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('phoneSave').click()});
+$('limitIn').addEventListener('change',e=>{S.limit=+e.target.value;const d=day(TODAY);if(typeof d.phone==='number')d.limit=S.limit;save();renderAll()});
+$('cards').addEventListener('click',e=>{
+  const lv=LEVELS[Math.min(S.wl||0,LEVELS.length-1)];
+  const k=e.target.closest('[data-k]'),r=e.target.closest('[data-r]'),c=e.target.closest('[data-c]');
+  if(k||r){refreshDate();const i=+(k||r).dataset[k?'k':'r'];S.ws=S.ws||{};const prev=S.ws[lv.w[i][0]];S.ws[lv.w[i][0]]=k?'k':'r';open.delete(i);
+    if(k&&prev!=='k'){const d=day(TODAY);d.wk=(d.wk||0)+1;const lvlDone=lv.w.every(w=>S.ws[w[0]]==='k');
+      if((d.wk>=WORD_GOAL||lvlDone)&&!d.en){d.en=true;d.enAuto=true;toast('🇬🇧 Ingliz tili missiyasi bajarildi! ✓')}}
+    save();renderAll();return}
+  if(!c)return;const i=+c.dataset.c;if(open.has(i))open.delete(i);else open.add(i);renderCards()});
+$('wDone').addEventListener('click',e=>{if(!e.target.closest('#wNext'))return;S.wl=Math.min((S.wl||0)+1,LEVELS.length-1);open.clear();save();renderCards();renderXP()});
+$('fcReset').addEventListener('click',()=>{open.clear();renderCards()});
+renderAll();
+function setSync(m){$('sync').textContent={cloud:'☁️ Saqlandi: istalgan telefonda bir xil',saving:'⏳ Saqlanmoqda…',load:'⏳ Ma\'lumotlar yuklanmoqda…',err:'⚠️ Internetga ulanib bo\'lmadi, keyinroq qayta urinib ko\'ring'}[m]||''}
+async function loadRemote(replace){
+  try{const snap=await getDoc(ref);
+    if(snap.exists()){let got=null;try{got=JSON.parse(snap.data().json)}catch(e){}
+      if(got&&(replace||(got._at||0)>(S._at||0))){S=Object.assign(base(),got);try{localStorage.setItem(cacheKey(),JSON.stringify(S))}catch(e){}applyModeAll();renderAll()}
+      ready=true;setSync('cloud')}
+    else{ready=true;save()}
+  }catch(e){setSync('err')}
+}
+onAuthStateChanged(auth,async user=>{
+  document.body.classList.remove('boot');
+  if(!user){uid=null;ref=null;ready=false;S=base();document.body.classList.add('locked');applyMode();return}
+  uid=user.uid;ref=doc(fdb,'users',uid);ready=false;
+  S=base();try{const raw=localStorage.getItem(cacheKey());if(raw)S=Object.assign(base(),JSON.parse(raw))}catch(e){}
+  $('who').textContent=user.email||'';
+  document.body.classList.remove('locked');applyModeAll();renderAll();setSync('load');
+  await loadRemote(true);
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ref&&ready&&!writing)loadRemote(false)});
+$('logout').addEventListener('click',()=>signOut(auth));
+// --- login form
+let mode='in';
+const ERR={'auth/invalid-credential':'Email yoki parol noto\'g\'ri.','auth/wrong-password':'Parol noto\'g\'ri.','auth/user-not-found':'Bunday akkaunt topilmadi. Avval ro\'yxatdan o\'ting.',
+ 'auth/email-already-in-use':'Bu email bilan akkaunt allaqachon bor. "Kirish"ni tanlang.','auth/weak-password':'Parol kamida 6 ta belgidan iborat bo\'lsin.',
+ 'auth/invalid-email':'Email noto\'g\'ri yozilgan.','auth/too-many-requests':'Juda ko\'p urinish bo\'ldi. Birozdan keyin qayta urinib ko\'ring.',
+ 'auth/network-request-failed':'Internet yo\'q yoki sekin. Ulanishni tekshiring.','auth/unauthorized-domain':'Bu sayt manzili Firebase\'da ruxsat etilmagan (Authorized domains).'};
+const msg=(t,ok)=>{const m=$('lMsg');m.textContent=t;m.className='lmsg'+(ok?' ok':'')};
+function setMode(m){mode=m;$('lTitle').textContent=m==='in'?'Kabinetga kirish':'Yangi akkaunt';$('lBtn').textContent=m==='in'?'Kirish':'Ro\'yxatdan o\'tish';
+  $('lSwitch').textContent=m==='in'?'Akkauntim yo\'q — ro\'yxatdan o\'tish':'Akkauntim bor — kirish';$('lPass').autocomplete=m==='in'?'current-password':'new-password';$('lPass2w').hidden=m==='in';msg('')}
+$('lSwitch').addEventListener('click',()=>setMode(mode==='in'?'up':'in'));
+$('lShow').addEventListener('click',()=>{const p=$('lPass'),sh=p.type==='password';p.type=sh?'text':'password';$('lPass2').type=p.type;$('lShow').textContent=sh?'Yashirish':'Ko\'rsatish'});
+$('lForm').addEventListener('submit',async e=>{e.preventDefault();
+  const em=$('lEmail').value.trim(),pw=$('lPass').value;
+  if(!em||!pw){msg('Email va parolni yozing.');return}
+  if(mode==='up'&&pw!==$('lPass2').value){msg('Parollar bir xil emas.');return}
+  $('lBtn').disabled=true;msg('⏳ Tekshirilmoqda…',true);
+  try{if(mode==='in')await signInWithEmailAndPassword(auth,em,pw);else await createUserWithEmailAndPassword(auth,em,pw);msg('');$('lPass').value='';$('lPass2').value=''}
+  catch(err){msg(ERR[err.code]||('Xato: '+(err.code||'noma\'lum')))}
+  finally{$('lBtn').disabled=false}
+});
+$('lForgot').addEventListener('click',async()=>{const em=$('lEmail').value.trim();if(!em){msg('Avval email\'ingizni yozing, keyin "Parolni unutdim"ni bosing.');return}
+  try{await sendPasswordResetEmail(auth,em);msg('📧 Parolni tiklash havolasi emailingizga yuborildi. Pochtani (Spam papkasini ham) tekshiring.',true)}
+  catch(err){msg(ERR[err.code]||('Xato: '+(err.code||'noma\'lum')))}});
+setMode('in');
+}
+</script>
+</body>
+</html>
